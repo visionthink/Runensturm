@@ -36,7 +36,7 @@ const NAMES={E:'Felsbrocken',F:'Flammenstrahl',W:'Wasserstrahl',K:'Frosthauch',B
   EFW:'Geysirbombe',EFB:'Sturmmeteor',EFL:'Phönixstein',EWK:'Gletscherbrocken',EWL:'Quellstein',EKB:'Frostdonner',EKL:'Kristallfels',EBL:'Sternenstein',
   FWL:'Heilender Dampf',FBL:'Phönixblitz',WKL:'Eissegen',KBL:'Polarlicht'};
 const SPELL_KEYS=Object.keys(NAMES);
-let found=store.get('fh_found',{}),bests=[{score:0,wave:0},store.get('rs3_best',{score:0,wave:0})];
+let found=store.get('fh_found',{}),bests=[{score:0,wave:0},store.get('rs3_best',{score:0,wave:0}),store.get('rs3_best_v',{score:0,wave:0})];
 function spellOf(q){const c={F:0,W:0,K:0,B:0,E:0,L:0};for(const e of q)c[e]++;
   let key='';for(const ch of ORDER)if(c[ch])key+=ch;
   const shape=c.E?'rock':(c.W&&c.K)?'shard':c.B?'bolt':(c.F||c.W||c.K)?'spray':'heal';
@@ -71,7 +71,7 @@ function newGame(){P={x:wcx,y:wcy,r:16,hp:100,max:100,sp:215,inv:0,dir:-Math.PI/
   ptr.move=ptr.aim=null;mouse.down=false;resetEnv();cam.x=P.x-W/zoom/2;cam.y=P.y-H/zoom/2;startWave()}
 
 function startWave(){wave++;spawnQ=[];clearT=0;placeScroll();const boss=wave%5===0;let budget=6+wave*4;
-  const pool=['kobold'];if(wave>=2)pool.push('glut');if(wave>=3)pool.push('frost');if(wave>=4)pool.push('slime');
+  const pool=['kobold'];if(VK)pool.push('glut');if(VK&&wave>=5)pool.push('golem');if(wave>=2)pool.push('glut');if(wave>=3)pool.push('frost');if(wave>=4)pool.push('slime');
   if(wave>=6)pool.push('archer');if(wave>=7)pool.push('golem');
   const debut={2:'glut',3:'frost',4:'slime',6:'archer',7:'golem'}[wave];
   if(debut){const k=debut==='golem'?1:2;for(let i=0;i<k;i++){spawnQ.push(debut);budget-=TYPES[debut].cost}}
@@ -79,11 +79,12 @@ function startWave(){wave++;spawnQ=[];clearT=0;placeScroll();const boss=wave%5==
   while(budget>0){let t=pool[Math.random()*pool.length|0];if(TYPES[t].cost>budget)t='kobold';spawnQ.push(t);budget-=TYPES[t].cost}
   for(let i=spawnQ.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[spawnQ[i],spawnQ[j]]=[spawnQ[j],spawnQ[i]]}
   if(boss)spawnQ.unshift('boss');
-  spawnT=1.2;banner={t:boss?'Welle '+wave+' – Der Elementarwächter!':'Welle '+wave,s:raining()?'Regen! Alle Gegner sind nass 💧 – Zeit für Blitz ⚡':wave===1?'Im Fluss werden alle nass 💧 – dann trifft der Blitz ⚡ doppelt!':TIPS[wave]||(wave===9?'Frost ❄️ lässt den Fluss zufrieren!':''),life:4.5};
+  spawnT=1.2;banner={t:boss?'Welle '+wave+' – Der Elementarwächter!':'Welle '+wave,s:erupting()?'Der Vulkan bricht aus! Weich den roten Kreisen aus 🔴':VK&&wave===1?'Stoß Gegner in die Lava! Frost ❄️ macht sie begehbar':raining()?'Regen! Alle Gegner sind nass 💧 – Zeit für Blitz ⚡':wave===1?'Im Fluss werden alle nass 💧 – dann trifft der Blitz ⚡ doppelt!':TIPS[wave]||(wave===9?'Frost ❄️ lässt den Fluss zufrieren!':''),life:4.5};
   snd(330,.15,'triangle',.06);setTimeout(()=>snd(440,.2,'triangle',.06),140)}
 
 function spawn(type,x,y){const T=TYPES[type];if(x==null){for(let i=0;i<20;i++){const side=Math.random()*4|0;
       x=side===0?20:side===1?WW-20:rnd(20,WW-20);y=side===2?topY:side===3?WH-20:rnd(topY,WH-20);if(hyp(x-P.x,y-P.y)>380)break}}
+  if(VK&&riverD(x,y)<riverHW(x)+50&&!onBridge(x,y))y=riverY(x)+sideOf(x,y)*(riverHW(x)+75);
   let hp=T.hp*(1+.1*(wave-1));if(type==='boss')hp=T.hp*(wave/5)*(1+.05*wave);
   const en={type,x,y,hp,max:hp,r:T.r,wet:0,burn:0,burnP:0,chill:0,frozen:0,freezeImm:0,stun:0,atkT:.4,shootT:rnd(1,2.5),kx:0,ky:0,
     acc:0,accT:0,accFlag:0,wob:rnd(0,TAU),flash:0,born:.45,aura:'F',auraT:7,ringT:3.5,sumT:8};
@@ -140,7 +141,7 @@ function doSpray(dt,sp){const c=sp.c,range=205+15*sp.n,half=.4,cols=sprayCol(c),
   if(Math.random()<.5)snd(c.F?140:c.K?800:300,.12,'sawtooth',.012,rnd(-40,40));
   for(const en of enemies){const dx=en.x-P.x,dy=en.y-P.y,d=hyp(dx,dy);if(d>range+en.r)continue;
     if(Math.abs(angDiff(Math.atan2(dy,dx),P.dir))>half+Math.atan2(en.r,d))continue;elemHit(en,{F:c.F,W:c.W,K:c.K},.22,dx,dy)}
-  if(c.K&&!c.F)for(const d of [55,110,165])iceAt(P.x+ca*d,P.y+sa*d,44);if(c.F)meltAt(P.x+ca*110,P.y+sa*110,90);for(const d of [75,130,185]){if(c.F&&!c.W)ignite(P.x+ca*d,P.y+sa*d,20);if(c.W||c.K)douse(P.x+ca*d,P.y+sa*d,40)}
+  if((c.K||VK&&c.W)&&!c.F)for(const d of [55,110,165])iceAt(P.x+ca*d,P.y+sa*d,44);if(c.F)meltAt(P.x+ca*110,P.y+sa*110,90);for(const d of [75,130,185]){if(c.F&&!c.W)ignite(P.x+ca*d,P.y+sa*d,20);if(c.W||c.K)douse(P.x+ca*d,P.y+sa*d,40)}
   if(c.L)heal(.8*c.L)}
 function castBolt(sp){const c=sp.c,range=350,pts=[[P.x+Math.cos(P.dir)*20,P.y+Math.sin(P.dir)*20]],hit=new Set();flash(P.x+Math.cos(P.dir)*60,P.y+Math.sin(P.dir)*60,'#fff7a8',.8);let t=null,bestS=1e9;
   for(const en of enemies){const dx=en.x-P.x,dy=en.y-P.y,d=hyp(dx,dy);if(d>range+en.r)continue;
@@ -163,7 +164,7 @@ function nova(){if(P.novaCd>0)return;if(!queue.length){toast('Wähle zuerst ein 
   for(const s of shots)if(s.k==='orb'&&hyp(s.x-P.x,s.y-P.y)<R)s.life=0;
   if(c.L)heal(15*c.L);const col=EL[queue[queue.length-1]].c;ring(P.x,P.y,R,col);ring(P.x,P.y,R*.6,'#fff');
   for(let i=0;i<40;i++){const a=i/40*TAU;part(P.x,P.y,Math.cos(a)*400,Math.sin(a)*400,.4,6,EL[queue[i%queue.length]].c)}
-  P.novaCd=P.novaMax;shake=7;flash(P.x,P.y,col,2.6);if(c.K)iceAt(P.x,P.y,R);if(c.F)meltAt(P.x,P.y,R);if(c.F&&!c.W)ignite(P.x,P.y,R*.8);if(c.W||c.K)douse(P.x,P.y,R);decal(P.x,P.y+10,R*.8,c.F?'rgba(25,14,8,.9)':c.K?'rgba(225,248,255,.9)':c.W?'rgba(40,110,190,.8)':'rgba(255,240,180,.6)',.45);snd(110,.4,'sawtooth',.08,-60);snd(660,.3,'triangle',.05,-400)}
+  P.novaCd=P.novaMax;shake=7;flash(P.x,P.y,col,2.6);if(c.K||VK&&c.W)iceAt(P.x,P.y,R);if(c.F)meltAt(P.x,P.y,R);if(c.F&&!c.W)ignite(P.x,P.y,R*.8);if(c.W||c.K)douse(P.x,P.y,R);decal(P.x,P.y+10,R*.8,c.F?'rgba(25,14,8,.9)':c.K?'rgba(225,248,255,.9)':c.W?'rgba(40,110,190,.8)':'rgba(255,240,180,.6)',.45);snd(110,.4,'sawtooth',.08,-60);snd(660,.3,'triangle',.05,-400)}
 function rockHit(s,en){const c=s.c;if(en)elemHit(en,{E:c.E},1,s.vx,s.vy);const o={F:c.F,W:c.W,K:c.K,B:c.B},cnt=o.F+o.W+o.K+o.B;
   let col='#b98f5c';
   if(cnt){const R=62+24*cnt;col=o.F&&o.W?'#eeeeee':o.F?'#ff8a3c':o.B?'#ffe14a':o.K?'#c9f3ff':'#49b3ff';ring(s.x,s.y,R,col);
@@ -183,7 +184,7 @@ function update(dt){time+=dt;
   let mx=0,my=0;if(ptr.move){const dx=ptr.move.x-ptr.move.ox,dy=ptr.move.y-ptr.move.oy,d=hyp(dx,dy);if(d>8){const m=Math.min(1,d/55);mx=dx/d*m;my=dy/d*m}}
   if(keys.a||keys.arrowleft)mx-=1;if(keys.d||keys.arrowright)mx+=1;if(keys.w||keys.arrowup)my-=1;if(keys.s||keys.arrowdown)my+=1;
   const ml=hyp(mx,my);if(ml>1){mx/=ml;my/=ml}
-  const wet=inWater(P.x,P.y),psp=P.sp*(wet?.78:1);P.moving=ml>.1;P.x=clamp(P.x+mx*psp*dt,30,WW-30);P.y=clamp(P.y+my*psp*dt,topY,WH-30);pushOut(P,P.r);rail(P);
+  const wet=inWater(P.x,P.y),psp=P.sp*(wet||lavaAt(P.x,P.y)?.78:1);P.moving=ml>.1;P.x=clamp(P.x+mx*psp*dt,30,WW-30);P.y=clamp(P.y+my*psp*dt,topY,WH-30);pushOut(P,P.r);rail(P);
   if(wet&&P.moving&&Math.random()<dt*14){part(P.x+rnd(-10,10),P.y+6,rnd(-60,60),rnd(-60,60),.5,rnd(2,4),'#bfefff',0,18,rnd(60,130),420);if(Math.random()<.15)ring(P.x,P.y+12,26,'#bfefff')}
   if(P.moving){P.walk+=dt*10;if(!ptr.aim&&!mouse.down&&!mouse.seen)P.dir=Math.atan2(my,mx)}
   if(P.inv>0)P.inv-=dt;if(P.castCd>0)P.castCd-=dt;if(P.novaCd>0)P.novaCd-=dt;
@@ -233,7 +234,7 @@ function updEnemies(dt){const dS=1+.045*(wave-1),pend=[];
     const dx=P.x-en.x,dy=P.y-en.y,d=hyp(dx,dy)||1;
     if(en.frozen>0){en.frozen-=dt;if(en.frozen<=0)en.freezeImm=1.5}
     else if(en.stun>0)en.stun-=dt;
-    else{let sp=T.sp*(1+Math.min(.45,wave*.014))*(1-Math.min(.6,en.chill/thr*.6)),ux=dx/d,uy=dy/d;
+    else{let sp=T.sp*(1+Math.min(.45,wave*.014))*(1-Math.min(.6,en.chill/thr*.6)),ux=dx/d,uy=dy/d;if(VK&&!T.ranged&&en.type!=='glut'&&en.type!=='boss'){const s=steer(en);if(s){ux=s[0];uy=s[1]}}
       if(T.ranged){if(d<220){ux=-ux;uy=-uy}else if(d<320){const t=ux;ux=-uy;uy=t;sp*=.6}
         en.shootT-=dt;if(en.shootT<=0&&d<480){en.shootT=2.3;shots.push({k:'orb',x:en.x,y:en.y,vx:dx/d*205,vy:dy/d*205,r:7,life:3,dmg:T.dmg*dS,col:'#d2a8ff'});snd(600,.08,'square',.025,-200)}}
       if(en.type==='boss'){en.auraT-=dt;if(en.auraT<=0){en.auraT=7;en.aura={F:'K',K:'B',B:'F'}[en.aura];txt(en.x,en.y-en.r-40,'Wechsel!','#fff',20);ring(en.x,en.y,90,EL[en.aura].c);snd(260,.3,'triangle',.06,200)}
@@ -268,7 +269,7 @@ function showUpgrades(){state='upg';ptr.move=ptr.aim=null;mouse.down=false;$('up
     b.innerHTML='<i>'+u.i+'</i>'+u.t+'<small>'+u.d+'</small>';
     b.onclick=()=>{u.f();P.hp=Math.min(P.max,P.hp+P.max*.2);show(null);state='play';startWave()};box.appendChild(b)}
   show('upg');snd(523,.12,'triangle',.06);setTimeout(()=>snd(784,.2,'triangle',.06),120)}
-function gameOver(){state='over';let best=bests[world];const rec=score>best.score;if(rec){best=bests[world]={score,wave};store.set('rs3_best',best)}
+function gameOver(){state='over';let best=bests[world];const rec=score>best.score;if(rec){best=bests[world]={score,wave};store.set(VK?'rs3_best_v':'rs3_best',best)}
   $('overT').textContent=WORLDS[world].name+' · Welle '+wave+' · '+score+' Punkte'+(rec?' · Neuer Rekord! 🏆':'');
   $('overB').textContent='Rekord: '+best.score+' Punkte (Welle '+best.wave+') · Zauber entdeckt: '+Object.keys(found).length+'/'+SPELL_KEYS.length;
   setTimeout(()=>show('over'),700)}
@@ -298,7 +299,7 @@ function resize(){DPR=Math.min(window.devicePixelRatio||1,1.5);W=window.innerWid
   zoom=clamp(Math.min(H/700,W/900),.5,1.5);layoutUI()}
 window.addEventListener('resize',resize);
 const inC=(o,x,y,pad)=>hyp(x-o.x,y-o.y)<(o.r||UI.bs/2)+(pad||6);
-cv.addEventListener('pointerdown',e=>{e.preventDefault();if(state!=='play')return;const x=e.clientX,y=e.clientY;
+cv.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();if(state!=='play')return;const x=e.clientX,y=e.clientY;
   if(inC(UI.pause,x,y,10)){pause();return}
   for(let i=0;i<3;i++)if(inC(UI.quick[i],x,y,4)){qDown(i,e.pointerId);return}
   for(const b of UI.btn)if(inC(b,x,y)){addEl(b.el);return}

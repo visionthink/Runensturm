@@ -12,7 +12,7 @@ function drawQuick(){UI.quick.forEach((b,i)=>{const q=quick[i],h=qHold&&qHold.i=
     if(mouse.seen)label(QK[i].toUpperCase(),b.x+b.r*.8,b.y-b.r*.8,12,'#ffe9a8')})}
 // ---------- Brennendes Gras ----------
 const BC=20,BW=Math.ceil(WW/BC),BH=Math.ceil(WH/BC),fuel=new Uint8Array(BW*BH),fire=new Float32Array(BW*BH),scor=new Float32Array(BW*BH);let burnN=0,burnT=0,burnDirty=true;const burnD=new Uint8Array(BW*BH*4);
-for(let j=0;j<BH;j++)for(let i=0;i<BW;i++){const x=(i+.5)*BC,y=(j+.5)*BC;fuel[j*BW+i]=riverD(x,y)>riverHW(x)+32&&Math.abs(x-roadX(y))>34&&hyp(x-wcx,y-wcy)>165&&y>cliff(x)+30&&NZ(x*.006+9,y*.006+50,3)<.62&&!onBridge(x,y)?1:0}
+for(let j=0;j<BH;j++)for(let i=0;i<BW;i++){const x=(i+.5)*BC,y=(j+.5)*BC;fuel[j*BW+i]=!VK&&riverD(x,y)>riverHW(x)+32&&Math.abs(x-roadX(y))>34&&hyp(x-wcx,y-wcy)>165&&y>cliff(x)+30&&NZ(x*.006+9,y*.006+50,3)<.62&&!onBridge(x,y)?1:0}
 function cells(x,y,r,f){const a=Math.max(0,(x-r)/BC|0),b=Math.min(BW-1,(x+r)/BC|0),c=Math.max(0,(y-r)/BC|0),d=Math.min(BH-1,(y+r)/BC|0);for(let j=c;j<=d;j++)for(let i=a;i<=b;i++)if(hyp((i+.5)*BC-x,(j+.5)*BC-y)<r+6)f(j*BW+i)}
 function ignite(x,y,r){if(raining())return;cells(x,y,r,k=>{if(fuel[k]&&fire[k]<=0&&scor[k]<.15&&burnN<130){fire[k]=rnd(1.8,3);burnN++}})}
 function douse(x,y,r){cells(x,y,r,k=>{if(fire[k]>0){fire[k]=0;scor[k]=Math.max(scor[k],.6);burnDirty=true;const X=(k%BW+.5)*BC,Y=((k/BW|0)+.5)*BC;part(X,Y,rnd(-15,15),rnd(-15,15),.9,8,'#f2f2f2',14,14,55)}})}
@@ -33,11 +33,11 @@ function shockWater(x,y,skip,c){const hit=enemies.filter(e=>!skip.has(e)&&inWate
 // ---------- Umstürzende Bäume ----------
 const trees=[];
 function addTree(o,mesh){o.mesh=mesh;o.hp=2;o.st=0;o.a=0;o.v=0;o.t=0;o.wk=0;o.L=(o.k==='pine'?128:104)*o.s;trees.push(o)}
-function hitTree(o,dx,dy,p){if(!o.mesh||o.st)return;o.hp-=p;o.wk=.5;for(let i=0;i<12;i++)part(o.x+rnd(-30,30),o.y+rnd(-26,26),rnd(-40,40),rnd(-40,40),1.1,rnd(3,5),'#4c9440',0,rnd(40,90),rnd(-10,60),120);
+function hitTree(o,dx,dy,p){if(!o.mesh||o.st)return;o.hp-=p;o.wk=.5;for(let i=0;i<12;i++)part(o.x+rnd(-30,30),o.y+rnd(-26,26),rnd(-40,40),rnd(-40,40),1.1,rnd(3,5),VK?'#8a6a45':'#4c9440',0,rnd(40,90),rnd(-10,60),120);
   if(o.hp>0){snd(130,.12,'square',.04,-40);return}const l=hyp(dx,dy)||1;o.dx=dx/l;o.dy=dy/l;o.st=1;o.a=.03;o.v=.25;const i=obst.indexOf(o);if(i>=0)obst.splice(i,1);snd(95,.7,'sawtooth',.05,-45)}
 function stepTrees(dt){for(const o of trees){if(o.wk>0)o.wk-=dt;if(o.st===1){o.v+=(1.3+Math.sin(o.a)*8)*dt;o.a+=o.v*dt;if(o.a>=1.5){o.a=1.5;o.st=2;o.t=0;shake=Math.max(shake,8);snd(60,.5,'sawtooth',.1,-25);
-        for(let i=0;i<26;i++){const l=rnd(.1,1)*o.L,s=rnd(-1,1);part(o.x+o.dx*l-o.dy*s*20,o.y+o.dy*l+o.dx*s*20,-o.dy*s*120,o.dx*s*120,rnd(.7,1.3),rnd(9,15),i%3?'#8a6a45':'#4c9440',18,6,rnd(20,70),30)}
-        let n=0;for(const e of enemies){const ex=e.x-o.x,ey=e.y-o.y,l=ex*o.dx+ey*o.dy,q=-ex*o.dy+ey*o.dx;if(l>-10&&l<o.L+e.r&&Math.abs(q)<e.r+32){hurt(e,85*P.mast.E,1);e.stun=Math.max(e.stun,1.3);knock(e,-o.dy*Math.sign(q||1),o.dx*Math.sign(q||1),130);n++}}if(n){toast('🌲 Baum fällt! '+n+(n>1?' Gegner':' Gegner')+' getroffen');score+=n*10}if(burnN&&fireAt(o.x+o.dx*50,o.y+o.dy*50))ignite(o.x+o.dx*60,o.y+o.dy*60,50)}}
+        for(let i=0;i<26;i++){const l=rnd(.1,1)*o.L,s=rnd(-1,1);part(o.x+o.dx*l-o.dy*s*20,o.y+o.dy*l+o.dx*s*20,-o.dy*s*120,o.dx*s*120,rnd(.7,1.3),rnd(9,15),i%3||VK?'#8a6a45':'#4c9440',18,6,rnd(20,70),30)}
+        let n=0;for(const e of enemies){const ex=e.x-o.x,ey=e.y-o.y,l=ex*o.dx+ey*o.dy,q=-ex*o.dy+ey*o.dx;if(l>-10&&l<o.L+e.r&&Math.abs(q)<e.r+32){hurt(e,85*P.mast.E,1);e.stun=Math.max(e.stun,1.3);knock(e,-o.dy*Math.sign(q||1),o.dx*Math.sign(q||1),130);n++}}if(n){toast((VK?'🪨 Tropfstein fällt! ':'🌲 Baum fällt! ')+n+(n>1?' Gegner':' Gegner')+' getroffen');score+=n*10}if(burnN&&fireAt(o.x+o.dx*50,o.y+o.dy*50))ignite(o.x+o.dx*60,o.y+o.dy*60,50)}}
     else if(o.st===2){o.t+=dt;if(o.t>7){o.st=3;o.t=0}}else if(o.st===3){o.t+=dt;if(o.t>32&&hyp(P.x-o.x,P.y-o.y)>70){o.st=4;o.t=0;o.a=0}}
     else if(o.st===4){o.t+=dt;if(o.t>1.6){o.st=0;o.hp=2;obst.push(o)}}}}
 const _ax=new THREE.Vector3();function syncTrees(){for(const o of trees){const m=o.mesh;m.visible=!(o.st===3&&o.t>2);if(!m.visible)continue;let a=o.st===0||o.st===4?0:o.a,sc=o.st===4?clamp(o.t/1.6,.02,1):1,y=hT(o.x,o.y)-3+Math.min(1,a/1.5)*15-(o.st===3?o.t*32:0);
@@ -51,7 +51,8 @@ function castSuper(su){if(!scrolls[su.k]){scrolls[su.k]=1;store.set('rs3_scrolls
   banner={t:su.i+' '+su.n+'!',s:'',life:2};shake=9;ring(P.x,P.y,230,su.c);flash(P.x,P.y,su.c,3);snd(70,1.1,'sawtooth',.09,60);[392,523,659,784].forEach((f,i)=>setTimeout(()=>snd(f,.3,'triangle',.06),i*80));
   sups.push({k:su.k,t:0,x:P.x+Math.cos(P.dir)*90,y:P.y+Math.sin(P.dir)*90,a:P.dir+2,n:0,m:[],hx:0,hy:0});P.novaCd=18*P.novaMax/5}
 function stepSuper(dt){for(const s of sups){s.t+=dt;s.n-=dt;
-    if(s.k==='drache'){s.a+=dt*2.1;const r=s.t<1.1?170+Math.pow(1-s.t/1.1,2)*760:s.t>7?170+Math.pow(s.t-7,2)*620:170,px=s.x,py=s.y;s.x=P.x+Math.cos(s.a)*r;s.y=P.y+Math.sin(s.a)*r;s.h=gH(P.x,P.y)+112+Math.sin(s.t*2)*8+(s.t>7?(s.t-7)*120:0);if(s.t>dt*1.5){const w=Math.atan2(s.x-px,s.y-py);s.ry=s.ry==null?w:s.ry+angDiff(w,s.ry)*Math.min(1,dt*9)}
+    if(s.k==='bombe')stepBombs(s,dt);
+    else if(s.k==='drache'){s.a+=dt*2.1;const r=s.t<1.1?170+Math.pow(1-s.t/1.1,2)*760:s.t>7?170+Math.pow(s.t-7,2)*620:170,px=s.x,py=s.y;s.x=P.x+Math.cos(s.a)*r;s.y=P.y+Math.sin(s.a)*r;s.h=gH(P.x,P.y)+112+Math.sin(s.t*2)*8+(s.t>7?(s.t-7)*120:0);if(s.t>dt*1.5){const w=Math.atan2(s.x-px,s.y-py);s.ry=s.ry==null?w:s.ry+angDiff(w,s.ry)*Math.min(1,dt*9)}
       if(s.t>1&&s.t<7.1){const fx=Math.sin(s.ry||0),fy=Math.cos(s.ry||0),ox=(s.x-P.x)/r,oy=(s.y-P.y)/r,mx=s.x+fx*74,my=s.y+fy*74;s.hx=s.x+fx*165+ox*45;s.hy=s.y+fy*165+oy*45;const gz=gH(mx,my);
         for(let i=0;i<4;i++){const tx=s.hx+rnd(-34,34),ty=s.hy+rnd(-34,34),l=.42;part(mx,my,(tx-mx)/l*1.45,(ty-my)/l*1.45,rnd(.42,.58),rnd(8,12),i%2?'#ff8a3c':'#ffd15a',26,s.h-gz+6,-(s.h-gz)/l*.95,0)}
         if(s.n<=0){s.n=.12;ignite(s.hx,s.hy,46);meltAt(s.hx,s.hy,60);if(Math.random()<.5)snd(120,.2,'sawtooth',.03,-30);for(const e of enemies)if(hyp(e.x-s.hx,e.y-s.hy)<100+e.r){elemHit(e,{F:1},.75);hurt(e,3.5*P.mast.F,0)}}}
@@ -71,7 +72,7 @@ function placeScroll(){scroll=null;if(!(wave%2))return;const l=SUPER.find(s=>!sc
 function stepScroll(){if(!scroll||hyp(scroll.x-P.x,scroll.y-P.y)>42)return;const s=SUPER.find(q=>q.k===scroll.k);scroll=null;scrolls[s.k]=1;store.set('rs3_scrolls',scrolls);score+=100;ring(P.x,P.y,120,'#ffd97a');flash(P.x,P.y,'#ffd97a',2);[523,659,784,1046].forEach((f,i)=>setTimeout(()=>snd(f,.22,'triangle',.06),i*100));
   banner={t:'📜 '+s.i+' '+s.n+'!',s:'Mische '+recipe(s)+' und drücke dann den Nova-Knopf',life:7}}
 const recipe=s=>[...s.q].sort((a,b)=>'EFKB'.indexOf(a)-'EFKB'.indexOf(b)).map(e=>EL[e].i).join(' ');
-function stepExtra(dt){qStep();stepBurn(dt);stepTrees(dt);stepSuper(dt);stepScroll()}
+function stepExtra(dt){qStep();stepLava(dt);stepBurn(dt);stepTrees(dt);stepSuper(dt);stepScroll()}
 // ---------- Darstellung ----------
 MODELS.drache=()=>{const b=new Bau(),r='#c42a1e',d='#6e100e',o='#f2a13a';b.add(sph(15,14,10),r,{p:[0,0,0],s:[.95,.85,1.7],c2:o}).add(sph(11),r,{p:[0,3,25],s:[.8,.8,1.3],c2:o}).add(sph(8),r,{p:[0,9,42],s:[.75,.8,1.4],c2:o});
   b.add(sph(10),r,{p:[0,14,58],s:[.95,.8,1.15],c2:d}).add(sph(6.5),r,{p:[0,12,69],s:[.95,.65,1.3],c2:d}).add(sph(5.5),'#ff8a20',{p:[0,7.5,68],s:[.9,.4,1.3],g:2}).both(sph(2.1),'#ffe36a',{p:[5.6,17.5,64],g:2.6}).both(cone(2.6,19,7),'#f3e6c8',{p:[5.4,24,50],r:[-1.0,0,-.2]}).both(cone(1.3,4,5),'#fff8e0',{p:[3,8.6,76],r:[Math.PI,0,0]});
@@ -95,7 +96,7 @@ function syncExtraFX(){torM.visible=false;syncBurn();syncTrees();scrollM.visible
   for(const s of sups){if(s.k==='tornado'){const g0=gH(s.x,s.y),a=Math.min(1,s.t*2)*clamp((7.8-s.t)*1.4,0,1);torM.visible=true;torM.position.set(s.x,g0,s.y);torM.scale.set(.4+.6*a,a,.4+.6*a);torM.children.forEach(m=>m.material.uniforms.a.value=a);for(let i=0;i<44;i++){const u=(i*.618+rt*.5)%1,w=10+Math.pow(u,1.35)*78,q=i*2.4+rt*(11-u*5),x=s.x+Math.cos(q)*w+Math.sin(rt*2+u*5)*u*20,y=s.y+Math.sin(q)*w,c=.2+.2*u+(Math.sin(q)>0?.12:-.05);puffN.put(x,g0+4+u*200,y,36+u*62,c*.82,c*.94,c*1.08,.4*a*(1-u*.7),(i*.37)%1,1)}
       for(let i=0;i<16;i++){const u=(i*.37+rt*.33)%1,q=i*1.9+rt*8,w=22+u*88;puffA.put(s.x+Math.cos(q)*w,g0+8+u*170,s.y+Math.sin(q)*w,13,.4,.8,1,.7*a,0,0)}}}
   if(P&&state==='play'){const su=superOf(queue);if(su&&P.novaCd<=0&&scrolls[su.k])for(let i=0;i<10;i++){const q=i/10*TAU+rt*3,c=lin(su.c);puffA.put(P.x+Math.cos(q)*34,(P.hz||0)+10+((i*.3+rt)%1)*50,P.y+Math.sin(q)*34,15,c.r,c.g,c.b,.9,0,0)}}}
-function superLights(L){for(const s of sups){if(s.k==='drache'&&s.hx)L.push({x:s.hx,h:60,y:s.hy,c:lin('#ff8a3c'),i:2.2,w:12});if(s.k==='tornado')L.push({x:s.x,h:90,y:s.y,c:lin('#a8ecff'),i:.9,w:6});if(s.k==='meteor'&&s.m[0])L.push({x:s.m[0].X,h:s.m[0].h,y:s.m[0].Y,c:lin('#ff8a3c'),i:2,w:8})}
+function superLights(L){if(VK&&state!=='menu'){const d=riverD(P.x,P.y);L.push({x:P.x,h:30,y:riverY(P.x),c:lin('#ff5a1a'),i:1.5,w:d<260?7:.5})}for(const s of sups){if(s.k==='drache'&&s.hx)L.push({x:s.hx,h:60,y:s.hy,c:lin('#ff8a3c'),i:2.2,w:12});if(s.k==='tornado')L.push({x:s.x,h:90,y:s.y,c:lin('#a8ecff'),i:.9,w:6});if(s.m&&s.m[0])L.push({x:s.m[0].X,h:s.m[0].h,y:s.m[0].Y,c:lin('#ff8a3c'),i:2,w:8})}
   if(burnN){let b=1e9,k0=-1;for(let k=0;k<fire.length;k++)if(fire[k]>0){const d=hyp((k%BW+.5)*BC-P.x,((k/BW|0)+.5)*BC-P.y);if(d<b){b=d;k0=k}}if(k0>=0)L.push({x:(k0%BW+.5)*BC,h:45,y:((k0/BW|0)+.5)*BC,c:lin('#ff7a30'),i:Math.min(1.6,.5+burnN*.03)*(.85+Math.random()*.3),w:3})}}
 function superRocks(n){for(const s of sups)for(const m of s.m)if(m.h&&n<160){setM(rockM,n,m.X,m.h,m.Y,rt*7,m.r,m.r,m.r,rt*5);rockM.setColorAt(n++,c3.setRGB(3.2,1.1,.35))}return n}
 function drawArrow(){if(!scroll||state!=='play')return;const [x,y]=proj(scroll.x,30,scroll.y);if(x>30&&x<W-30&&y>90&&y<H-30)return;const a=Math.atan2(scroll.y-P.y,scroll.x-P.x),c=Math.cos(a),s=Math.sin(a),k=Math.min((W/2-70)/Math.abs(c||.01),(H/2-120)/Math.abs(s||.01)),X=clamp(W/2+c*k,50,UI.plate.x-50),Y=H/2+s*k;

@@ -2,7 +2,7 @@
 import subprocess,sys,os,re
 N=sys.argv[1] if len(sys.argv)>1 else '.';here=os.path.dirname(os.path.abspath(__file__));rd=lambda f:open(os.path.join(here,f),encoding='utf-8').read()
 sp=rd('spiel.js');i=sp.index('function makeNoise');noise=sp[i:];sp=sp[:i]
-js=rd('kopf.js')+sp+noise+'\n'+rd('welt.js')+rd('figuren.js')+rd('extra.js')+rd('grafik.js')+rd('start.js')
+js=rd('kopf.js')+sp+noise+'\n'+rd('welt.js')+rd('figuren.js')+rd('extra.js')+rd('vulkan.js')+rd('grafik.js')+rd('start.js')
 src=os.path.join(N,'_haupt.js');open(src,'w',encoding='utf-8').write(js)
 test='--test' in sys.argv
 cmd=[os.path.join(N,'node_modules/.bin/esbuild'),src,'--bundle','--format=iife','--target=es2020','--legal-comments=none','--charset=utf8']+([] if test else ['--minify'])
