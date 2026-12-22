@@ -19,3 +19,8 @@ Tipps: Nasse Gegner trifft der Blitz doppelt. Nass + Frost friert sofort ein. Er
 Am Rechner: WASD/Pfeiltasten, Maus zum Zielen, Tasten 1–6 für Elemente, Leertaste für Nova.
 
 Das ganze Spiel steckt in einer einzigen Datei: `app/index.html`.
+
+## 3D-Testversion
+**Spielen:** https://visionthink.github.io/Runensturm/3d/
+
+Das Flusstal in echtem 3D (Three.js). Die Quelldateien liegen in `3d/src/`, `3d/src/bauen.py` baut daraus `3d/index.html`.

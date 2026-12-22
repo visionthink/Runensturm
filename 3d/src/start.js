@@ -1,0 +1,12 @@
+// ---------- Schleife ----------
+if(!g.roundRect)g.roundRect=function(x,y,w,h,r){this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
+let last=0;
+function frame(t){const raw=(t-last)/1000||0,dt=Math.min(.05,raw);last=t;watchFps(raw);if(state==='play')update(dt);draw(dt);if(state==='pause'&&$('fps'))$('fps').textContent=fps?'Zuletzt '+Math.round(fps)+' Bilder pro Sekunde':'';if(!window.__halt)requestAnimationFrame(frame)}
+function boot(){try{resize();init3D();const sq=store.get('rs3_q',-1);qAuto=sq<0;setQ(sq<0?2:sq);resize();menuBest();newGame();state='menu';banner=null;spawnQ=[];camSnap=true;
+    $('bQual').onclick=()=>{const n=qAuto?0:q3+1;if(n>3){qAuto=true;everLow=false;store.set('rs3_q',-1);setQ(2)}else{qAuto=false;store.set('rs3_q',n);setQ(n)}};
+    const st=$('bStart').onclick;for(const b of ['bStart','bAgain','bQuit']){const f=$(b).onclick;$(b).onclick=()=>{camSnap=true;ices.length=0;chunks=[];f();sky(0,true)}}
+    for(const b of ['bMenu1','bMenu2']){const f=$(b).onclick;$(b).onclick=()=>{f();enemies=[];shots=[];parts=[];picks=[];rings=[];decals=[];chunks=[];camSnap=true;sky(0,true)}}
+    $('load').remove();show('menu');requestAnimationFrame(t=>{last=t;frame(t)})}
+  catch(e){console.error(e);$('load').innerHTML='<div class="panel"><h2>3D geht hier leider nicht</h2><p>Dieser Browser konnte die 3D-Grafik nicht starten.</p><p style="font-size:13px;opacity:.7">'+String(e.message||e).replace(/</g,'&lt;')+'</p></div>'}}
+setTimeout(boot,60);
+if(window.__test)window.__g=x=>eval(x);

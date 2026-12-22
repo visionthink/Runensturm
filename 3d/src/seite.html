@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Runensturm 3D</title>
+<meta name="theme-color" content="#0c1d14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Runensturm">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#101c19;color:#f3efe2;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+  font-family:"Fredoka","Trebuchet MS","Segoe UI",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(7,14,13,.55),rgba(4,10,9,.9));padding:14px;overflow:auto;touch-action:pan-y}
+.ov.on{display:flex}
+.panel{background:radial-gradient(120% 90% at 50% 0%,#2f5a4c,#16302a 70%);border:3px solid #e9c46a;outline:2px solid rgba(0,0,0,.35);border-radius:22px;padding:22px 26px;max-width:720px;width:100%;
+  box-shadow:0 14px 50px rgba(0,0,0,.6);text-align:center;max-height:100%;overflow:auto}
+h1{margin:0 0 2px;font-size:44px;letter-spacing:1px;color:#ffd97a;text-shadow:0 3px 0 #7a4a12}
+h2{margin:0 0 10px;font-size:28px;color:#ffd97a}
+.sub{margin:0 0 14px;font-size:17px;color:#bfe3d6}
+p{font-size:17px;line-height:1.45;margin:8px 0}
+button{font:inherit;font-weight:600;font-size:20px;color:#2a1a05;background:linear-gradient(180deg,#ffe08a,#f0a93a);border:0;border-radius:16px;
+  padding:13px 26px;margin:8px 6px 0;box-shadow:0 5px 0 #8a5412;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #8a5412}
+button.sec{background:linear-gradient(180deg,#cfe9e0,#8fbfb0);box-shadow:0 5px 0 #3d6a5d;color:#0f2a24}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 6px;text-align:center}
+.how div{background:rgba(0,0,0,.25);border-radius:14px;padding:10px 8px;font-size:15px;line-height:1.35}
+.how b{display:block;font-size:26px;margin-bottom:2px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+.card{display:block;margin:0;padding:16px 8px;font-size:17px;border-radius:18px;background:linear-gradient(180deg,#fff3c9,#f3c765)}
+.card i{display:block;font-style:normal;font-size:44px;line-height:1.1}
+.card small{display:block;font-weight:normal;font-size:14px;margin-top:4px}
+.book{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:12px 0;text-align:left}
+.book div{background:rgba(0,0,0,.28);border-radius:12px;padding:8px 10px;font-size:15px}
+.book div.new{background:rgba(255,217,122,.16);outline:1px solid #e9c46a}
+.book span{display:block;font-size:20px;letter-spacing:2px}
+.big{font-size:22px}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,rgba(3,10,14,.42))}
+#menu{background:linear-gradient(90deg,rgba(4,10,9,.12),rgba(4,10,9,.3))}
+@media (max-width:560px){h1{font-size:32px}.how,.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="vig"></div>
+<canvas id="c"></canvas>
+<div class="ov on" id="load"><div class="panel" style="max-width:420px"><h2>Runensturm 3D</h2><p>Die Welt wird gebaut …</p></div></div>
+
+<div class="ov" id="menu"><div class="panel">
+  <h1>🧙 Runensturm 3D</h1>
+  <p class="sub">Arena der Elemente</p>
+  <p>Mische bis zu drei Elemente zu einem Zauber und verteidige das Flusstal gegen Welle um Welle!</p>
+  <div class="how">
+    <div><b>🕹️</b>Links ziehen:<br>laufen</div>
+    <div><b>🔥💧❄️</b>Elemente antippen:<br>Zauber mischen</div>
+    <div><b>🎯</b>Rechts halten: zaubern<br>(ziehen = selbst zielen)</div>
+  </div>
+  <p id="best" class="sub"></p>
+  <button id="bStart">Spiel starten</button>
+  <button class="sec" id="bBook1">Zauberbuch</button>
+</div></div>
+
+<div class="ov" id="upg"><div class="panel">
+  <h2 id="upgT">Welle geschafft!</h2>
+  <p class="sub">Wähle eine Belohnung</p>
+  <div class="cards" id="cards"></div>
+</div></div>
+
+<div class="ov" id="pause"><div class="panel">
+  <h2>Pause</h2>
+  <button id="bResume">Weiter</button>
+  <button class="sec" id="bBook2">Zauberbuch</button>
+  <button class="sec" id="bQual">Grafik</button>
+  <button class="sec" id="bSound">Ton: an</button>
+  <button class="sec" id="bQuit">Neu starten</button>
+  <button class="sec" id="bMenu1">Zum Hauptmenü</button>
+<p class="sub" id="fps" style="margin:14px 0 0"></p>
+</div></div>
+
+<div class="ov" id="over"><div class="panel">
+  <h2>Das Flusstal ist gefallen!</h2>
+  <p class="big" id="overT"></p>
+  <p class="sub" id="overB"></p>
+  <button id="bAgain">Nochmal!</button>
+  <button class="sec" id="bMenu2">Zum Hauptmenü</button>
+  <button class="sec" id="bBook3">Zauberbuch</button>
+</div></div>
+
+<div class="ov" id="book"><div class="panel">
+  <h2>Zauberbuch <span id="bookN"></span></h2>
+  <p class="sub">Zauber mit „???“ kennst du noch nicht. Mische das Rezept und finde heraus, wie der Zauber heißt!</p>
+  <div class="book" id="bookL"></div>
+  <p class="sub">Tipps: Nasse Gegner 💧 trifft der Blitz ⚡ doppelt. Nass + Frost ❄️ = sofort eingefroren. Erde ⛰️ zerschmettert Eingefrorene.<br>
+  Feuer und Frost löschen sich gegenseitig aus – Wasser und Blitz auch.</p>
+  <button id="bBookX">Zurück</button>
+</div></div>
+
+<script>
+/*SPIEL*/
+</script>
+</body>
+</html>

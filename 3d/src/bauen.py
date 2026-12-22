@@ -1,0 +1,13 @@
+# Baut ../index.html aus den Quelldateien. Braucht: npm i three esbuild (Ordner als 1. Argument)
+import subprocess,sys,os,re
+N=sys.argv[1] if len(sys.argv)>1 else '.';here=os.path.dirname(os.path.abspath(__file__));rd=lambda f:open(os.path.join(here,f),encoding='utf-8').read()
+sp=rd('spiel.js');i=sp.index('function makeNoise');noise=sp[i:];sp=sp[:i]
+js=rd('kopf.js')+sp+noise+'\n'+rd('welt.js')+rd('figuren.js')+rd('grafik.js')+rd('start.js')
+src=os.path.join(N,'_haupt.js');open(src,'w',encoding='utf-8').write(js)
+test='--test' in sys.argv
+cmd=[os.path.join(N,'node_modules/.bin/esbuild'),src,'--bundle','--format=iife','--target=es2020','--legal-comments=none','--charset=utf8']+([] if test else ['--minify'])
+out=subprocess.run(cmd,capture_output=True,text=True,encoding='utf-8')
+if out.returncode:print(out.stderr);sys.exit(1)
+b=out.stdout.replace('</script','<\\/script')
+h=rd('seite.html').replace('/*SPIEL*/',b)
+o=os.path.join(N,'test.html') if test else os.path.join(here,'..','index.html');open(o,'w',encoding='utf-8').write(h);print(o,len(h)//1024,'KB')
