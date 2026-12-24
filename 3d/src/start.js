@@ -15,5 +15,13 @@ let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefau
 window.addEventListener('appinstalled',()=>{instEv=null;$('bInst').style.display='none'});
 $('bInst').onclick=async()=>{if(!instEv)return;const e=instEv;instEv=null;$('bInst').style.display='none';try{await e.prompt()}catch(_){}};
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io')&&window.top===window)navigator.serviceWorker.register('./sw.js').catch(()=>{})}catch(e){}
+// Versionsanzeige und Prüfung, ob es online eine neuere gibt
+const VER='@VERSION@',VDAT='@DATUM@';let verT=0;
+function verShow(t){for(const e of document.querySelectorAll('.ver'))e.textContent='Version '+VER+' vom '+VDAT+(t?' · '+t:'')}
+const verNum=v=>String(v).split('.').reduce((a,b)=>a*1000+(+b||0),0);
+async function verCheck(){if(!location.hostname.endsWith('github.io')&&!window.__ver)return;if(Date.now()-verT<20000)return;verT=Date.now();
+  try{const r=await fetch('./version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const n=await r.json(),neu=verNum(n.version)>verNum(VER);verShow(neu?'⚠️ Version '+n.version+' ist verfügbar':'✅ aktuell');$('bUpd').style.display=neu?'':'none'}
+  catch(e){verShow('offline, nicht geprüft');verT=0}}
+$('bUpd').onclick=()=>location.reload();verShow('');verCheck();document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});window.addEventListener('online',verCheck);
 setTimeout(boot,60);
 if(window.__test)window.__g=x=>eval(x);
