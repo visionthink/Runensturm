@@ -10,5 +10,10 @@ function boot(){try{resize();init3D();const sq=store.get('rs3_q',-1);qAuto=sq<0;
     $('load').remove();let au=false;try{au=sessionStorage.getItem('rs3_go')==='1';sessionStorage.removeItem('rs3_go')}catch(e){}
     if(au)$('bStart').click();else show('menu');requestAnimationFrame(t=>{last=t;frame(t)})}
   catch(e){console.error(e);$('load').innerHTML='<div class="panel"><h2>3D geht hier leider nicht</h2><p>Dieser Browser konnte die 3D-Grafik nicht starten.</p><p style="font-size:13px;opacity:.7">'+String(e.message||e).replace(/</g,'&lt;')+'</p></div>'}}
+// Als App installieren (nur auf der eigenen Seite, nicht in Vorschauen)
+let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('bInst').style.display=''});
+window.addEventListener('appinstalled',()=>{instEv=null;$('bInst').style.display='none'});
+$('bInst').onclick=async()=>{if(!instEv)return;const e=instEv;instEv=null;$('bInst').style.display='none';try{await e.prompt()}catch(_){}};
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io')&&window.top===window)navigator.serviceWorker.register('./sw.js').catch(()=>{})}catch(e){}
 setTimeout(boot,60);
 if(window.__test)window.__g=x=>eval(x);
