@@ -209,7 +209,12 @@ function setQ(q){q3=clamp(q,0,3);const st=q3<2?THREE.BasicShadowMap:THREE.PCFSha
   for(const im of scatterAll)im.count=Math.max(1,Math.floor(im.userData.full*[.14,.4,.75,1][q3]));lights.forEach((l,i)=>l.visible=i<[1,2,2,3][q3]);resize3D();qLabel()}
 function qLabel(){const b=$('bQual');if(b)b.textContent='Grafik: '+(qAuto?'Automatisch ('+QN[q3]+')':QN[q3])}
 let fT=0,fN=0,fLow=0,fHi=0,everLow=false;
-function watchFps(raw){if(state!=='play'||raw>2||document.hidden){fT=fN=0;return}fT+=raw;fN++;if(fT<2)return;fps=fN/fT;fT=fN=0;if(!qAuto)return;
+function watchFps(raw){if(state!=='play'||raw>2||document.hidden){fT=fN=0;return}fT+=raw;fN++;if(fT<2)return;fLog.push([fN,fT]);if(fLog.length>30)fLog.shift();const jetzt=fN/fT;fT=fN=0;if(!qAuto)return;
+  // Entscheidung nach dem Mittel der letzten sechs Sekunden, nur bei starkem Ruckeln sofort
+  fDec.push(jetzt);if(fDec.length>3)fDec.shift();if(fDec.length<3&&jetzt>=20)return;fps=jetzt<20?jetzt:fDec.reduce((a,b)=>a+b,0)/fDec.length;const vor=q3+rsc*10;watchDecide();if(q3+rsc*10!==vor)fDec.length=0}
+let fLog=[];const fDec=[];
+function fpsText(){if(!fLog.length)return '';let n=0,t=0,m=1e9;for(const [a,b] of fLog){n+=a;t+=b;m=Math.min(m,a/b)}return 'Ø '+Math.round(n/t)+' Bilder pro Sekunde (niedrigster Wert '+Math.round(m)+') · letzte '+Math.round(t)+' s · '+glc.width+' × '+glc.height}
+function watchDecide(){
   if(fps<44){fHi=0;everLow=true;if(fps<20&&q3>0){rsc=1;setQ(q3-1)}else if(rsc>.75){rsc-=.12;resize3D()}else if(q3>0){rsc=1;setQ(q3-1)}else if(rsc>.6){rsc-=.12;resize3D()}}else if(fps>55){if(++fHi>=3){fHi=0;if(rsc<1&&!everLow){rsc=Math.min(1,rsc+.12);resize3D()}else if(!everLow&&q3<3)setQ(q3+1)}}else fHi=0}
 const cT=new THREE.Vector3(),cP=new THREE.Vector3();let zoomB=0,camSnap=true;
 function resize3D(){if(!ren)return;setPR();ren.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();Puffs.h.value=H*PR/(2*Math.tan(camera.fov*Math.PI/360));

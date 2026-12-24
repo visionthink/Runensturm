@@ -91,7 +91,7 @@ function spawn(type,x,y){const T=TYPES[type];if(x==null){for(let i=0;i<20;i++){c
   enemies.push(en);ring(x,y,T.r*2.2,'#b58cff');burst(x,y,'#b58cff',8,150);return en}
 
 // ---------- Effekte ----------
-function part(x,y,vx,vy,life,r,col,grow,z,vz,gr){if(parts.length<1100)parts.push({x,y,vx,vy,life,max:life,r,col,grow:grow||0,z:gH(x,y)+(z==null?20:z),vz:vz||0,gr:gr||0,s:Math.random()})}
+function part(x,y,vx,vy,life,r,col,grow,z,vz,gr){if(parts.length<(q3<2?480:1100)&&(q3>1||Math.random()<.68))parts.push({x,y,vx,vy,life,max:life,r,col,grow:grow||0,z:gH(x,y)+(z==null?20:z),vz:vz||0,gr:gr||0,s:Math.random()})}
 function burst(x,y,col,n,sp){for(let i=0;i<n;i++){const a=rnd(0,TAU),v=rnd(40,sp||200);part(x,y,Math.cos(a)*v,Math.sin(a)*v,rnd(.35,.8),rnd(2,5),col,0,rnd(14,34),rnd(40,230),420)}}
 function txt(x,y,s,col,size){texts.push({x:x+rnd(-6,6),y,s,col:col||'#fff',life:.8,size:size||15})}
 function toast(s){toasts.push({s,life:3.2});if(toasts.length>3)toasts.shift()}

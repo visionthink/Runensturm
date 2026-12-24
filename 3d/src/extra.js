@@ -24,7 +24,7 @@ function stepBurn(dt){burnT+=dt;if(burnT<.1)return;const d=burnT;burnT=0;burnN=0
   for(const en of enemies)if(fireAt(en.x,en.y)&&!TYPES[en.type].noBurn&&aff(en,'F')>0&&en.wet<=0){en.burn=Math.max(en.burn,.8);en.burnP=Math.max(en.burnP,4*P.mast.F)}}
 function syncBurn(){if(burnDirty){burnDirty=false;for(let k=0;k<fire.length;k++){burnD[k*4]=scor[k]*255;burnD[k*4+1]=fire[k]>0?255:0}U.burn.value.needsUpdate=true}
   if(burnN)for(let k=0;k<fire.length;k++){if(fire[k]<=0)continue;const s=(k*.618)%1,x=(k%BW+.5)*BC,y=((k/BW|0)+.5)*BC,h=hT(x,y),a=Math.min(1,fire[k]*1.6);
-    for(let j=0;j<2;j++){const t=(rt*1.5+s*7+j*.5)%1;puffA.put(x+Math.sin(s*40+j*3+rt*2)*7,h+5+t*36,y+Math.cos(s*50+j*2)*7,41*(1.15-t*.6),1.05*(1-t*.5),.36*(1-t),.05*(1-t),.55*a*Math.sin(Math.min(1,t*1.4+.15)*Math.PI),s+j*.3,1)}
+    for(let j=0;j<(q3<2?1:2);j++){const t=(rt*1.5+s*7+j*.5)%1;puffA.put(x+Math.sin(s*40+j*3+rt*2)*7,h+5+t*36,y+Math.cos(s*50+j*2)*7,41*(1.15-t*.6),1.05*(1-t*.5),.36*(1-t),.05*(1-t),.55*a*Math.sin(Math.min(1,t*1.4+.15)*Math.PI),s+j*.3,1)}
     if((k&3)===0)puffN.put(x,h+42+((rt*.7+s)%1)*46,y,38,.05,.045,.04,.26*a*(1-(rt*.7+s)%1),s,1)}}
 // ---------- Strom im Fluss ----------
 function shockWater(x,y,skip,c){const hit=enemies.filter(e=>!skip.has(e)&&inWater(e.x,e.y)&&hyp(e.x-x,e.y-y)<300);for(let i=0;i<4;i++){const a=rnd(-.5,.5)+(i%2?Math.PI:0),l=rnd(90,230),X=x+Math.cos(a)*l,Y=riverY(X)+(y-riverY(x))*.6+rnd(-26,26);bolts.push({pts:[[x,y],[(x+X)/2+rnd(-20,20),(y+Y)/2+rnd(-20,20)],[X,Y]],life:.32,col:'#8fd8ff',flat:1})}
